@@ -104,7 +104,7 @@ def serialize_user(row):
 
 @app.route("/", methods=["GET"])
 def health():
-    return jsonify({"ok": True, "service": "TeleCam KH Independent Server", "version": "1.0.0"})
+    return jsonify({"ok": True, "service": "TeleCam KH Independent Server", "version": "1.1.0"})
 
 
 @app.route("/api/auth/register", methods=["POST"])
@@ -131,13 +131,12 @@ def register():
     )
     user_id = cur.lastrowid
 
-    # Create Saved Notes chat for the new user
     chat_cur = db.execute("INSERT INTO chats (title, is_group, created_at) VALUES (?, 0, ?)", ("សាររក្សាទុក (Saved)", now))
     saved_chat_id = chat_cur.lastrowid
     db.execute("INSERT INTO chat_members (chat_id, user_id) VALUES (?, ?)", (saved_chat_id, user_id))
     db.execute(
         "INSERT INTO messages (chat_id, sender_id, text, media_type, created_at) VALUES (?, ?, ?, 'none', ?)",
-        (saved_chat_id, user_id, "សូមស្វាគមន៍មកកាន់ TeleCam KH! អ្នកអាចរក្សាទុករូបភាព វីដេអូ និងស្វែងរកមិត្តភក្តិតាម @username នៅទីនេះ។", now),
+        (saved_chat_id, user_id, "សូមស្វាគមន៍មកកាន់ TeleCam KH! អ្នកអាចរក្សាទុករូបភាព វីដេអូ សារសំឡេង និងស្វែងរកមិត្តភក្តិតាម @username នៅទីនេះ។", now),
     )
     db.commit()
 
@@ -235,6 +234,8 @@ def list_chats():
                 last_text = "📷 រូបភាព"
             elif last_msg["media_type"] == "video":
                 last_text = "🎥 វីដេអូ"
+            elif last_msg["media_type"] == "audio":
+                last_text = "🎤 សារសំឡេង"
 
         result.append(
             {
@@ -428,7 +429,12 @@ def upload_media():
     dest = UPLOAD_DIR / filename
     f.save(dest)
 
-    media_type = "video" if ext in (".mp4", ".mov", ".m4v") else "photo"
+    if ext in (".mp4", ".mov", ".m4v"):
+        media_type = "video"
+    elif ext in (".m4a", ".aac", ".wav", ".mp3"):
+        media_type = "audio"
+    else:
+        media_type = "photo"
     return jsonify({"ok": True, "url": f"/uploads/{filename}", "media_type": media_type})
 
 
