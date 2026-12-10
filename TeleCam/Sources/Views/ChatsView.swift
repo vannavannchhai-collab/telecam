@@ -11,7 +11,7 @@ struct ChatsView: View {
     @State private var userQuery = ""
     @State private var showCreateGroupSheet = false
     @State private var groupTitle = ""
-    @State private var openedChat: ChatChannel? = nil
+    @State private var navPath = NavigationPath()
 
     var filteredChats: [ChatChannel] {
         let byFilter = telecam.chats.filter { chat in
@@ -31,7 +31,7 @@ struct ChatsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $navPath) {
             ZStack {
                 TeleCamPalette.bgPrimary.ignoresSafeArea()
 
@@ -128,9 +128,6 @@ struct ChatsView: View {
             .navigationDestination(for: ChatChannel.self) { chat in
                 ChatDetailView(channel: chat, selectedTab: $selectedTab)
             }
-            .navigationDestination(item: $openedChat) { chat in
-                ChatDetailView(channel: chat, selectedTab: $selectedTab)
-            }
             .sheet(isPresented: $showUserSearchSheet) {
                 NavigationStack {
                     ZStack {
@@ -162,7 +159,7 @@ struct ChatsView: View {
                                     Task {
                                         if let ch = await telecam.startDirectChat(with: user) {
                                             showUserSearchSheet = false
-                                            openedChat = ch
+                                            navPath.append(ch)
                                         }
                                     }
                                 } label: {
@@ -221,7 +218,7 @@ struct ChatsView: View {
                                     if let ch = await telecam.createGroupChat(title: groupTitle, memberIds: []) {
                                         groupTitle = ""
                                         showCreateGroupSheet = false
-                                        openedChat = ch
+                                        navPath.append(ch)
                                     }
                                 }
                             } label: {
@@ -315,6 +312,8 @@ struct ChatDetailView: View {
     }
 
     var body: some View {
+        let accentColor = telecam.selectedTheme.accentColor
+
         ZStack {
             TeleCamPalette.bgPrimary.ignoresSafeArea()
 
@@ -344,7 +343,7 @@ struct ChatDetailView: View {
                     PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                         Image(systemName: "photo.on.rectangle.angled")
                             .font(.system(size: 20))
-                            .foregroundColor(telecam.selectedTheme.accentColor)
+                            .foregroundColor(accentColor)
                     }
 
                     Button {
@@ -353,7 +352,7 @@ struct ChatDetailView: View {
                     } label: {
                         Image(systemName: "camera.fill")
                             .font(.system(size: 19))
-                            .foregroundColor(telecam.selectedTheme.accentColor)
+                            .foregroundColor(accentColor)
                     }
 
                     TextField("សរសេរសារ...", text: $draftText)
@@ -375,7 +374,7 @@ struct ChatDetailView: View {
                             .foregroundColor(
                                 draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                                 ? TeleCamPalette.textSecondary
-                                : telecam.selectedTheme.accentColor
+                                : accentColor
                             )
                     }
                     .disabled(draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
