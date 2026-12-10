@@ -8,9 +8,7 @@ struct VaultView: View {
     @State private var alertMessage: String? = nil
 
     private let columns = [
-        GridItem(.flexible(), spacing: 4),
-        GridItem(.flexible(), spacing: 4),
-        GridItem(.flexible(), spacing: 4)
+        GridItem(.adaptive(minimum: 108, maximum: 180), spacing: 4)
     ]
 
     var body: some View {
@@ -71,41 +69,43 @@ struct VaultGridCell: View {
     let theme: BrandTheme
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            if !item.isVideo,
-               let uiImage = UIImage(contentsOfFile: telecam.fileURL(for: item.filename).path) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(height: 125)
-                    .clipped()
-            } else {
-                ZStack {
-                    TeleCamPalette.bgCard
-                    Image(systemName: "video.fill")
-                        .font(.system(size: 28))
-                        .foregroundColor(theme.accentColor)
-                }
-                .frame(height: 125)
-            }
+        Color.clear
+            .aspectRatio(1, contentMode: .fill)
+            .overlay(
+                ZStack(alignment: .bottomTrailing) {
+                    if !item.isVideo,
+                       let uiImage = UIImage(contentsOfFile: telecam.fileURL(for: item.filename).path) {
+                        Image(uiImage: uiImage)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        ZStack {
+                            TeleCamPalette.bgCard
+                            Image(systemName: "video.fill")
+                                .font(.system(size: 28))
+                                .foregroundColor(theme.accentColor)
+                        }
+                    }
 
-            HStack(spacing: 4) {
-                if item.isVideo {
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 10))
+                    HStack(spacing: 4) {
+                        if item.isVideo {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 10))
+                        }
+                        if item.uploadedToServer {
+                            Image(systemName: "paperplane.fill")
+                                .font(.system(size: 10))
+                        }
+                    }
+                    .foregroundColor(.white)
+                    .padding(5)
+                    .background(Color.black.opacity(0.6))
+                    .cornerRadius(6)
+                    .padding(4)
                 }
-                if item.uploadedToServer {
-                    Image(systemName: "paperplane.fill")
-                        .font(.system(size: 10))
-                }
-            }
-            .foregroundColor(.white)
-            .padding(5)
-            .background(Color.black.opacity(0.6))
+            )
+            .clipped()
             .cornerRadius(6)
-            .padding(4)
-        }
-        .cornerRadius(6)
     }
 }
 
@@ -146,6 +146,8 @@ struct VaultDetailSheet: View {
                                     Image(systemName: "paperplane.fill")
                                 }
                                 Text("ផ្ញើទៅ Chat")
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                             }
                             .font(.subheadline.bold())
                             .foregroundColor(.white)
@@ -162,6 +164,8 @@ struct VaultDetailSheet: View {
                             HStack {
                                 Image(systemName: "square.and.arrow.down")
                                 Text("Save Photos")
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                             }
                             .font(.subheadline.bold())
                             .foregroundColor(.white)
