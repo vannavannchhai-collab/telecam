@@ -294,6 +294,23 @@ final class TeleCamService: ObservableObject {
         return true
     }
 
+    func sendVoiceMessage(fileURL: URL, durationSeconds: Int, to chatId: Int) async -> Bool {
+        guard let audioData = try? Data(contentsOf: fileURL),
+              let mediaUrl = await uploadMedia(data: audioData, filename: "voice.m4a", mimeType: "audio/mp4") else {
+            return false
+        }
+        let formatted = String(format: "%d:%02d", durationSeconds / 60, durationSeconds % 60)
+        _ = await authedRequest(
+            endpoint: "/api/chats/\(chatId)/messages",
+            method: "POST",
+            jsonBody: ["text": formatted, "media_type": "audio", "media_url": mediaUrl]
+        )
+        try? FileManager.default.removeItem(at: fileURL)
+        await fetchMessages(chatId: chatId)
+        await fetchChats()
+        return true
+    }
+
     func startPolling(chatId: Int) {
         stopPolling()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
