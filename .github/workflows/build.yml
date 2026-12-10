@@ -1,0 +1,53 @@
+name: Build TeleCam IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build Unsigned IPA
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer || true
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build & Archive (Unsigned)
+        run: |
+          xcodebuild archive \
+            -project TeleCam.xcodeproj \
+            -scheme TeleCam \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/TeleCam.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p build/Payload
+          cp -r build/TeleCam.xcarchive/Products/Applications/TeleCam.app build/Payload/
+          cd build
+          zip -r TeleCam-unsigned.ipa Payload
+          ls -lh TeleCam-unsigned.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TeleCam-unsigned-ipa
+          path: build/TeleCam-unsigned.ipa
+          retention-days: 30
