@@ -14,7 +14,7 @@ struct CameraView: View {
             Color.black.ignoresSafeArea()
 
             if camera.permissionDenied {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     Image(systemName: "camera.fill")
                         .font(.system(size: 48))
                         .foregroundColor(telecam.selectedTheme.accentColor)
@@ -22,6 +22,32 @@ struct CameraView: View {
                         .font(.headline)
                         .foregroundColor(.white)
                         .multilineTextAlignment(.center)
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    } label: {
+                        Text("បើក Settings")
+                            .font(.subheadline.bold())
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 10)
+                            .background(telecam.selectedTheme.accentColor)
+                            .clipShape(Capsule())
+                    }
+                }
+                .padding()
+            } else if camera.cameraUnavailable {
+                VStack(spacing: 12) {
+                    Image(systemName: "video.slash.fill")
+                        .font(.system(size: 44))
+                        .foregroundColor(telecam.selectedTheme.accentColor)
+                    Text("មិនអាចភ្ជាប់កាមេរ៉ាបានទេ")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                    Text("សូមពិនិត្យសិទ្ធិកាមេរ៉ា ឬសាកល្បងម្ដងទៀត")
+                        .font(.caption)
+                        .foregroundColor(TeleCamPalette.textSecondary)
                 }
                 .padding()
             } else {
@@ -29,70 +55,72 @@ struct CameraView: View {
                     .ignoresSafeArea()
             }
 
-            VStack {
-                HStack {
+            VStack(spacing: 0) {
+                HStack(spacing: 8) {
                     HStack(spacing: 8) {
-                        TeleCamLogoBadge(theme: telecam.selectedTheme, size: 28)
+                        TeleCamLogoBadge(theme: telecam.selectedTheme, size: 26)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(telecam.brandName)
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.system(size: 13, weight: .bold))
                                 .foregroundColor(.white)
+                                .lineLimit(1)
                             Text(telecam.activeChat?.title ?? "Saved to Vault")
                                 .font(.system(size: 11))
                                 .foregroundColor(telecam.selectedTheme.accentColor)
                                 .lineLimit(1)
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
                     .background(.ultraThinMaterial)
-                    .cornerRadius(20)
+                    .cornerRadius(18)
 
-                    Spacer()
+                    Spacer(minLength: 8)
 
-                    if camera.isRecording {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(Color.red)
-                                .frame(width: 8, height: 8)
-                            Text(formatDuration(camera.recordingSeconds))
-                                .font(.system(size: 13, weight: .bold, design: .monospaced))
-                                .foregroundColor(.white)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.black.opacity(0.65))
-                        .cornerRadius(14)
-                    }
-
-                    Spacer()
-
-                    HStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         Button {
                             camera.toggleFlash()
                         } label: {
                             Image(systemName: flashIcon)
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.system(size: 15, weight: .semibold))
                                 .foregroundColor(.white)
-                                .padding(10)
+                                .padding(9)
                                 .background(.ultraThinMaterial)
                                 .clipShape(Circle())
                         }
+                        .disabled(!camera.isSessionRunning)
 
                         Button {
                             camera.switchCamera()
                         } label: {
                             Image(systemName: "arrow.triangle.2.circlepath.camera")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.system(size: 15, weight: .semibold))
                                 .foregroundColor(.white)
-                                .padding(10)
+                                .padding(9)
                                 .background(.ultraThinMaterial)
                                 .clipShape(Circle())
                         }
+                        .disabled(!camera.isSessionRunning)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.horizontal, 14)
+                .padding(.top, 8)
+
+                if camera.isRecording {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(Color.red)
+                            .frame(width: 8, height: 8)
+                        Text(formatDuration(camera.recordingSeconds))
+                            .font(.system(size: 13, weight: .bold, design: .monospaced))
+                            .foregroundColor(.white)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(Color.black.opacity(0.65))
+                    .clipShape(Capsule())
+                    .padding(.top, 8)
+                }
 
                 if let toastMessage {
                     Text(toastMessage)
@@ -107,7 +135,7 @@ struct CameraView: View {
 
                 Spacer()
 
-                VStack(spacing: 14) {
+                VStack(spacing: 12) {
                     HStack(spacing: 10) {
                         ForEach([1.0, 2.0, 3.0], id: \.self) { factor in
                             Button {
@@ -125,16 +153,18 @@ struct CameraView: View {
                                     )
                                     .clipShape(Capsule())
                             }
+                            .disabled(!camera.isSessionRunning)
                         }
                     }
 
-                    HStack(spacing: 18) {
+                    HStack(spacing: 14) {
                         Button {
                             isVideoMode = false
                         } label: {
                             Text("រូបភាព")
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(!isVideoMode ? telecam.selectedTheme.accentColor : .white.opacity(0.7))
+                                .lineLimit(1)
                         }
 
                         Button {
@@ -143,19 +173,21 @@ struct CameraView: View {
                             Text("វីដេអូ")
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(isVideoMode ? telecam.selectedTheme.accentColor : .white.opacity(0.7))
+                                .lineLimit(1)
                         }
 
                         Toggle(isOn: $telecam.autoSendCaptures) {
                             Text("ផ្ញើភ្លាម")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundColor(.white)
+                                .lineLimit(1)
                         }
                         .toggleStyle(.switch)
                         .tint(telecam.selectedTheme.accentColor)
                         .fixedSize()
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
                     .background(.ultraThinMaterial)
                     .cornerRadius(20)
 
@@ -165,25 +197,25 @@ struct CameraView: View {
                         ZStack {
                             Circle()
                                 .stroke(Color.white, lineWidth: 4)
-                                .frame(width: 76, height: 76)
+                                .frame(width: 72, height: 72)
 
                             if isUploading {
                                 ProgressView()
                                     .tint(telecam.selectedTheme.accentColor)
                             } else if isVideoMode {
-                                RoundedRectangle(cornerRadius: camera.isRecording ? 8 : 30)
+                                RoundedRectangle(cornerRadius: camera.isRecording ? 8 : 29)
                                     .fill(Color.red)
-                                    .frame(width: camera.isRecording ? 32 : 62, height: camera.isRecording ? 32 : 62)
+                                    .frame(width: camera.isRecording ? 30 : 58, height: camera.isRecording ? 30 : 58)
                             } else {
                                 Circle()
                                     .fill(Color.white)
-                                    .frame(width: 62, height: 62)
+                                    .frame(width: 58, height: 58)
                             }
                         }
                     }
-                    .disabled(isUploading)
+                    .disabled(isUploading || !camera.isSessionRunning)
                 }
-                .padding(.bottom, 24)
+                .padding(.bottom, 16)
             }
         }
         .onAppear {
