@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import AVFoundation
 
 struct ChatsView: View {
     @EnvironmentObject var telecam: TeleCamService
@@ -301,6 +302,7 @@ struct ChannelRowView: View {
 
 struct ChatDetailView: View {
     @EnvironmentObject var telecam: TeleCamService
+    @StateObject private var voiceRecorder = VoiceRecorderManager()
     let channel: ChatChannel
     @Binding var selectedTab: Int
 
@@ -339,49 +341,99 @@ struct ChatDetailView: View {
                 }
 
                 // Input Bar
-                HStack(spacing: 10) {
-                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                        Image(systemName: "photo.on.rectangle.angled")
-                            .font(.system(size: 20))
-                            .foregroundColor(accentColor)
-                    }
-
-                    Button {
-                        telecam.activeChatId = channel.id
-                        selectedTab = 1
-                    } label: {
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 19))
-                            .foregroundColor(accentColor)
-                    }
-
-                    TextField("សរសេរសារ...", text: $draftText)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 9)
-                        .background(TeleCamPalette.bgCard)
-                        .cornerRadius(20)
-                        .foregroundColor(.white)
-
-                    Button {
-                        let textToSend = draftText
-                        draftText = ""
-                        Task {
-                            await telecam.sendTextMessage(textToSend, to: channel.id)
+                if voiceRecorder.isRecording {
+                    HStack(spacing: 12) {
+                        Button {
+                            voiceRecorder.cancelRecording()
+                        } label: {
+                            Image(systemName: "trash.fill")
+                                .font(.system(size: 18))
+                                .foregroundColor(.red)
+                                .padding(8)
+                                .background(TeleCamPalette.bgCard)
+                                .clipShape(Circle())
                         }
-                    } label: {
-                        Image(systemName: "arrow.up.circle.fill")
-                            .font(.system(size: 30))
-                            .foregroundColor(
-                                draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                ? TeleCamPalette.textSecondary
-                                : accentColor
-                            )
+
+                        HStack(spacing: 8) {
+                            Circle()
+                                .fill(Color.red)
+                                .frame(width: 9, height: 9)
+                            Text("កំពុងថតសំឡេង \(String(format: "%02d:%02d", voiceRecorder.recordingSeconds / 60, voiceRecorder.recordingSeconds % 60))")
+                                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                                .foregroundColor(.white)
+                        }
+
+                        Spacer()
+
+                        Button {
+                            if let result = voiceRecorder.stopRecording() {
+                                Task {
+                                    _ = await telecam.sendVoiceMessage(
+                                        fileURL: result.url,
+                                        durationSeconds: result.duration,
+                                        to: channel.id
+                                    )
+                                }
+                            }
+                        } label: {
+                            Image(systemName: "arrow.up.circle.fill")
+                                .font(.system(size: 32))
+                                .foregroundColor(accentColor)
+                        }
                     }
-                    .disabled(draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(TeleCamPalette.bgSecondary)
+                } else {
+                    HStack(spacing: 10) {
+                        PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                            Image(systemName: "photo.on.rectangle.angled")
+                                .font(.system(size: 20))
+                                .foregroundColor(accentColor)
+                        }
+
+                        Button {
+                            telecam.activeChatId = channel.id
+                            selectedTab = 1
+                        } label: {
+                            Image(systemName: "camera.fill")
+                                .font(.system(size: 19))
+                                .foregroundColor(accentColor)
+                        }
+
+                        TextField("សរសេរសារ...", text: $draftText)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(TeleCamPalette.bgCard)
+                            .cornerRadius(20)
+                            .foregroundColor(.white)
+
+                        if draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Button {
+                                voiceRecorder.startRecording()
+                            } label: {
+                                Image(systemName: "mic.circle.fill")
+                                    .font(.system(size: 30))
+                                    .foregroundColor(accentColor)
+                            }
+                        } else {
+                            Button {
+                                let textToSend = draftText
+                                draftText = ""
+                                Task {
+                                    await telecam.sendTextMessage(textToSend, to: channel.id)
+                                }
+                            } label: {
+                                Image(systemName: "arrow.up.circle.fill")
+                                    .font(.system(size: 30))
+                                    .foregroundColor(accentColor)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(TeleCamPalette.bgSecondary)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(TeleCamPalette.bgSecondary)
             }
         }
         .navigationTitle(channel.title)
@@ -393,6 +445,9 @@ struct ChatDetailView: View {
         }
         .onDisappear {
             telecam.stopPolling()
+            if voiceRecorder.isRecording {
+                voiceRecorder.cancelRecording()
+            }
         }
         .onChange(of: selectedPhotoItem) { newItem in
             guard let newItem else { return }
@@ -450,9 +505,12 @@ struct MessageBubbleView: View {
                     .padding(8)
                     .background(Color.black.opacity(0.25))
                     .cornerRadius(8)
+                } else if message.mediaType == "audio",
+                          let url = telecam.fullMediaURL(message.mediaUrl) {
+                    VoiceBubblePlayerView(url: url, durationLabel: message.text)
                 }
 
-                if !message.text.isEmpty {
+                if !message.text.isEmpty && message.mediaType != "audio" {
                     Text(message.text)
                         .font(.system(size: 15))
                         .foregroundColor(.white)
@@ -480,6 +538,64 @@ struct MessageBubbleView: View {
             .cornerRadius(16)
 
             if !message.isOutgoing { Spacer(minLength: 48) }
+        }
+    }
+}
+
+struct VoiceBubblePlayerView: View {
+    let url: URL
+    let durationLabel: String
+
+    @State private var player: AVPlayer? = nil
+    @State private var isPlaying = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button {
+                togglePlayback()
+            } label: {
+                Image(systemName: isPlaying ? "pause.circle.fill" : "play.circle.fill")
+                    .font(.system(size: 32))
+                    .foregroundColor(.white)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 3) {
+                    ForEach(0..<12, id: \.self) { idx in
+                        Capsule()
+                            .fill(Color.white.opacity(isPlaying ? 0.95 : 0.65))
+                            .frame(width: 3, height: CGFloat([8, 16, 12, 20, 10, 18, 14, 22, 11, 17, 9, 14][idx]))
+                    }
+                }
+                Text("🎤 សារសំឡេង • \(durationLabel.isEmpty ? "0:01" : durationLabel)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.white.opacity(0.85))
+            }
+        }
+        .padding(.vertical, 2)
+        .onDisappear {
+            player?.pause()
+            isPlaying = false
+        }
+    }
+
+    private func togglePlayback() {
+        if isPlaying {
+            player?.pause()
+            isPlaying = false
+        } else {
+            let item = AVPlayerItem(url: url)
+            let p = AVPlayer(playerItem: item)
+            self.player = p
+            NotificationCenter.default.addObserver(
+                forName: .AVPlayerItemDidPlayToEndTime,
+                object: item,
+                queue: .main
+            ) { _ in
+                isPlaying = false
+            }
+            p.play()
+            isPlaying = true
         }
     }
 }
