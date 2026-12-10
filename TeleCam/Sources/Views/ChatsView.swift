@@ -361,6 +361,8 @@ struct ChatDetailView: View {
                             Text("កំពុងថតសំឡេង \(String(format: "%02d:%02d", voiceRecorder.recordingSeconds / 60, voiceRecorder.recordingSeconds % 60))")
                                 .font(.system(size: 14, weight: .semibold, design: .monospaced))
                                 .foregroundColor(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
 
                         Spacer()
@@ -458,6 +460,21 @@ struct ChatDetailView: View {
                 selectedPhotoItem = nil
             }
         }
+        .alert("មីក្រូហ្វូន", isPresented: Binding(
+            get: { voiceRecorder.errorMessage != nil },
+            set: { if !$0 { voiceRecorder.errorMessage = nil } }
+        )) {
+            if voiceRecorder.permissionDenied {
+                Button("បើក Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            }
+            Button("យល់ព្រម", role: .cancel) {}
+        } message: {
+            Text(voiceRecorder.errorMessage ?? "")
+        }
     }
 }
 
@@ -548,6 +565,7 @@ struct VoiceBubblePlayerView: View {
 
     @State private var player: AVPlayer? = nil
     @State private var isPlaying = false
+    @State private var endObserver: NSObjectProtocol? = nil
 
     var body: some View {
         HStack(spacing: 10) {
@@ -570,12 +588,12 @@ struct VoiceBubblePlayerView: View {
                 Text("🎤 សារសំឡេង • \(durationLabel.isEmpty ? "0:01" : durationLabel)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.white.opacity(0.85))
+                    .lineLimit(1)
             }
         }
         .padding(.vertical, 2)
         .onDisappear {
-            player?.pause()
-            isPlaying = false
+            stopPlayback()
         }
     }
 
@@ -584,10 +602,13 @@ struct VoiceBubblePlayerView: View {
             player?.pause()
             isPlaying = false
         } else {
+            stopPlayback()
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try? AVAudioSession.sharedInstance().setActive(true)
             let item = AVPlayerItem(url: url)
             let p = AVPlayer(playerItem: item)
             self.player = p
-            NotificationCenter.default.addObserver(
+            self.endObserver = NotificationCenter.default.addObserver(
                 forName: .AVPlayerItemDidPlayToEndTime,
                 object: item,
                 queue: .main
@@ -597,5 +618,15 @@ struct VoiceBubblePlayerView: View {
             p.play()
             isPlaying = true
         }
+    }
+
+    private func stopPlayback() {
+        player?.pause()
+        player = nil
+        if let obs = endObserver {
+            NotificationCenter.default.removeObserver(obs)
+            endObserver = nil
+        }
+        isPlaying = false
     }
 }
