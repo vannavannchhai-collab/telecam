@@ -23,13 +23,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>TeleCam ត្រូវការសិទ្ធិប្រើប្រាស់កាមេរ៉ា ដើម្បីថតរូប និងវីដេអូផ្ញើទៅកាន់ Telegram។</string>
+	<string>TeleCam ត្រូវការសិទ្ធិប្រើប្រាស់កាមេរ៉ា ដើម្បីថតរូប និងវីដេអូផ្ញើទៅកាន់ការជជែក។</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>TeleCam ត្រូវការសិទ្ធិប្រើប្រាស់មីក្រូហ្វូន ដើម្បីថតសំឡេងក្នុងវីដេអូ។</string>
+	<string>TeleCam ត្រូវការសិទ្ធិប្រើប្រាស់មីក្រូហ្វូន ដើម្បីថតសារសំឡេង និងសំឡេងក្នុងវីដេអូ។</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>TeleCam ត្រូវការសិទ្ធិរក្សាទុករូបភាព និងវីដេអូទៅក្នុង Photos។</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>TeleCam ត្រូវការសិទ្ធិចូលប្រើរូបភាព ដើម្បីផ្ញើមេឌៀទៅកាន់ Telegram។</string>
+	<string>TeleCam ត្រូវការសិទ្ធិចូលប្រើរូបភាព ដើម្បីផ្ញើមេឌៀទៅកាន់ការជជែក។</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -42,11 +42,18 @@
 	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
