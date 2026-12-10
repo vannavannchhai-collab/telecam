@@ -16,17 +16,20 @@ struct AuthView: View {
 
             ScrollView {
                 VStack(spacing: 22) {
-                    Spacer(minLength: 24)
+                    Spacer(minLength: 20)
 
-                    TeleCamLogoBadge(theme: telecam.selectedTheme, size: 84)
+                    TeleCamLogoBadge(theme: telecam.selectedTheme, size: 80)
 
                     VStack(spacing: 6) {
                         Text(telecam.brandName)
-                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .font(.system(size: 28, weight: .bold, design: .rounded))
                             .foregroundColor(.white)
+                            .minimumScaleFactor(0.8)
+                            .lineLimit(1)
                         Text(telecam.brandTagline)
                             .font(.subheadline)
                             .foregroundColor(TeleCamPalette.textSecondary)
+                            .multilineTextAlignment(.center)
                     }
 
                     // Mode Picker
@@ -133,15 +136,18 @@ struct AuthView: View {
                     .padding(20)
                     .background(TeleCamPalette.bgSecondary)
                     .cornerRadius(22)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 16)
 
                     Text("ប្រព័ន្ធផ្ទាល់ខ្លួន ១០០% សម្រាប់ប្រជាជនកម្ពុជា 🇰🇭")
                         .font(.caption)
                         .foregroundColor(TeleCamPalette.textSecondary)
 
-                    Spacer()
+                    Spacer(minLength: 20)
                 }
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
         }
     }
 }
